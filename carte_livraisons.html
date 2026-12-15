@@ -255,17 +255,20 @@
       await idbSet('planning', fileHandle); fileStamp = 0; await readHandle(true);
     } catch (e) { hideBanner(); if (e.name !== 'AbortError') banner('Impossible d’ouvrir : ' + e.message); }
   }
-  // trouve le planning dans le dossier : le classeur « planning … .xlsx » le plus récent
+  // trouve le planning dans le dossier : le classeur « planning … .xlsm / .xlsx » le plus récent
   // tous les plannings du dossier (« planning … 2026.xlsx », « Planning … 2027.xlsx »…), sans les copies / tests / sauvegardes
   async function planningFiles() {
     if (!isDir()) return [await fileHandle.getFile()];
-    const out = [];
+    const found = new Map();   // nom sans extension -> fichier ; un .xlsm remplace l'ancien .xlsx du même nom
     for await (const [name, h] of fileHandle.entries()) {
-      if (h.kind !== 'file' || name.startsWith('~$') || !/\.xlsx$/i.test(name) || !/planning/i.test(name)) continue;
+      if (h.kind !== 'file' || name.startsWith('~$') || !/\.xls[xm]$/i.test(name) || !/planning/i.test(name)) continue;
       if (/copie|test|sauvegarde|origine|ancien/i.test(name)) continue;
-      out.push(await h.getFile());
+      const base = name.replace(/\.xls[xm]$/i, '').toLowerCase(), cur = found.get(base);
+      if (cur && /\.xlsm$/i.test(cur.name)) continue;
+      found.set(base, await h.getFile());
     }
-    if (!out.length) throw new Error('Aucun planning (.xlsx) trouvé dans ce dossier');
+    const out = [...found.values()];
+    if (!out.length) throw new Error('Aucun planning (.xlsx ou .xlsm) trouvé dans ce dossier');
     return out;
   }
   const sigOf = (files) => files.map(f => f.name + ':' + f.lastModified).sort().join('|');

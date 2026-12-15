@@ -442,7 +442,9 @@
           if (v.mat) cur.mat = clean(cur.mat + ' + ' + v.mat);
           if (v.com) cur.com = clean(cur.com + ' ' + v.com);
         } else {
-          cur = { kind: 'rec', ...v, row: r + 1, etat: status(v.chk, r, [16, 21, 24]) }; out.push(cur);
+          cur = { kind: 'rec', ...v, row: r + 1, etat: status(v.chk, r, [16, 21, 24]) };
+          // motif « I » = simple arrêt intempérie : pas de déplacement, donc pas sur la carte
+          if (!/^i$/i.test(clean(v.motif))) out.push(cur);
         }
         prevRow = r;
       }
